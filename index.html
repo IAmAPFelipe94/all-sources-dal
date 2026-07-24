@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GAR DAL — Source Performance</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Open+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg:       #111318;
+    --surface:  #1b1e27;
+    --border:   #2a2d3a;
+    --orange:   #e87722;
+    --orange2:  #f59332;
+    --text:     #f0f2f5;
+    --muted:    #6b7280;
+    --green:    #10b981;
+    --blue:     #3b82f6;
+  }
+  body { font-family: 'Open Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* HEADER */
+  header {
+    background: #0d0f14;
+    border-bottom: 3px solid var(--orange);
+    padding: 0 40px;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+  .logo { display: flex; align-items: center; gap: 12px; }
+  .logo img { height: 32px; }
+  .logo-text { font-family: 'Montserrat', sans-serif; font-weight: 800; font-size: 1rem; color: var(--text); letter-spacing: 0.03em; }
+  .logo-sub { font-size: 0.7rem; color: var(--orange); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+  .header-right { font-size: 0.75rem; color: var(--muted); }
+
+  /* PAGE TITLE */
+  .page-title {
+    background: linear-gradient(135deg, #161922 0%, #1b1e27 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 24px 40px;
+  }
+  .page-title h1 { font-family: 'Montserrat', sans-serif; font-size: 1.5rem; font-weight: 800; color: var(--text); }
+  .page-title h1 span { color: var(--orange); }
+  .page-title p { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+
+  /* CONTAINER */
+  .container { padding: 28px 40px; max-width: 1280px; margin: 0 auto; }
+
+  /* KPI */
+  .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px; }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 3px;
+    background: var(--orange);
+  }
+  .kpi .label { font-size: 0.68rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; margin-bottom: 10px; }
+  .kpi .value { font-family: 'Montserrat', sans-serif; font-size: 2rem; font-weight: 800; color: var(--text); line-height: 1; }
+  .kpi .sub { font-size: 0.72rem; color: var(--muted); margin-top: 6px; }
+
+  /* FILTERS */
+  .filters {
+    display: flex; gap: 12px; margin-bottom: 20px; align-items: center; flex-wrap: wrap;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 14px 18px;
+  }
+  .filters input, .filters select {
+    background: var(--bg); border: 1px solid var(--border); border-radius: 6px;
+    padding: 7px 12px; color: var(--text); font-size: 0.83rem; font-family: 'Open Sans', sans-serif;
+  }
+  .filters input { width: 200px; }
+  .filters input::placeholder { color: var(--muted); }
+  .filters select option { background: var(--bg); }
+  .filter-label { font-size: 0.78rem; color: var(--muted); display: flex; align-items: center; gap: 6px; cursor: pointer; }
+  .filter-label input[type=checkbox] { accent-color: var(--orange); }
+  .filter-divider { width: 1px; height: 20px; background: var(--border); }
+  .results-count { font-size: 0.78rem; color: var(--muted); margin-left: auto; }
+
+  /* TABLE */
+  .table-wrap { border-radius: 8px; overflow: hidden; border: 1px solid var(--border); }
+  table { width: 100%; border-collapse: collapse; background: var(--surface); }
+  thead tr { background: #0d0f14; }
+  thead th {
+    padding: 12px 16px; text-align: left;
+    font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--muted); font-family: 'Montserrat', sans-serif; font-weight: 700;
+    cursor: pointer; white-space: nowrap; user-select: none; border-bottom: 2px solid var(--border);
+  }
+  thead th:hover { color: var(--orange); }
+  thead th.sorted { color: var(--orange); }
+  thead th.r { text-align: right; }
+  tbody tr { border-top: 1px solid var(--border); transition: background 0.1s; }
+  tbody tr:hover { background: rgba(232,119,34,0.05); }
+  tbody tr.won-row { border-left: 3px solid var(--green); }
+  tbody td { padding: 11px 16px; font-size: 0.84rem; }
+  td.source-cell { font-weight: 600; color: var(--text); }
+  td.num { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+  td.won-val { text-align: right; color: var(--green); font-weight: 700; font-variant-numeric: tabular-nums; }
+  td.avg-cell { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .pill {
+    display: inline-block; padding: 2px 9px; border-radius: 999px;
+    font-size: 0.72rem; font-weight: 700; font-family: 'Montserrat', sans-serif;
+  }
+  .pill-high { background: rgba(16,185,129,0.15); color: var(--green); }
+  .pill-mid  { background: rgba(59,130,246,0.15); color: var(--blue); }
+  .pill-low  { background: rgba(107,114,128,0.12); color: var(--muted); }
+  .pill-orange { background: rgba(232,119,34,0.15); color: var(--orange); }
+
+  .no-data { text-align: center; padding: 56px; color: var(--muted); font-size: 0.9rem; }
+
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(2,1fr); }
+    .container, .page-title, header { padding-left: 20px; padding-right: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <img src="https://garaginization.com/las-vegas/wp-content/uploads/sites/6/2025/12/Garaginization-Logo.svg" alt="Garaginization" onerror="this.style.display='none'">
+    <div>
+      <div class="logo-text">GARAGINIZATION</div>
+      <div class="logo-sub">Dallas · Source Performance</div>
+    </div>
+  </div>
+  <div class="header-right" id="updated">Loading...</div>
+</header>
+
+<div class="page-title">
+  <h1>Contact Source <span>Performance</span></h1>
+  <p>All-time lead attribution by source · GAR DAL</p>
+</div>
+
+<div class="container">
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="label">Total Leads</div>
+      <div class="value" id="kpi-leads">—</div>
+      <div class="sub">All sources combined</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Total Won</div>
+      <div class="value" id="kpi-won">—</div>
+      <div class="sub">Closed deals</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Total Revenue</div>
+      <div class="value" id="kpi-value">—</div>
+      <div class="sub">Won value</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Overall Win Rate</div>
+      <div class="value" id="kpi-rate">—</div>
+      <div class="sub">Lead → Won</div>
+    </div>
+  </div>
+
+  <div class="filters">
+    <input type="text" id="search" placeholder="🔍  Search source..." oninput="renderTable()">
+    <div class="filter-divider"></div>
+    <select id="filter-won" onchange="renderTable()">
+      <option value="all">All sources</option>
+      <option value="won">Won only</option>
+      <option value="nowon">No won yet</option>
+    </select>
+    <div class="filter-divider"></div>
+    <label class="filter-label">
+      <input type="checkbox" id="hide-unknown" onchange="renderTable()">
+      Hide Unknown
+    </label>
+    <div class="results-count" id="results-count"></div>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th onclick="sortBy('source')">Source</th>
+          <th class="r" onclick="sortBy('leads')">Leads ↕</th>
+          <th class="r" onclick="sortBy('won')">Won ↕</th>
+          <th class="r" onclick="sortBy('value')">Won Value ↕</th>
+          <th class="r" onclick="sortBy('winRate')">Win Rate ↕</th>
+          <th class="r" onclick="sortBy('avgDeal')">Avg Deal ↕</th>
+        </tr>
+      </thead>
+      <tbody id="table-body">
+        <tr><td colspan="6" class="no-data">Loading data...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<script>
+const WORKER_URL = "https://source-dashboard-dal.apfelipe94.workers.dev";
+
+let allData = [], sortKey = "leads", sortDir = -1;
+
+const fmt  = n => n != null ? "$" + Number(n).toLocaleString("en-US", {minimumFractionDigits:0,maximumFractionDigits:0}) : "—";
+const fmtD = n => n != null && n > 0 ? "$" + Number(n).toLocaleString("en-US", {minimumFractionDigits:0,maximumFractionDigits:0}) : "—";
+
+async function loadData() {
+  try {
+    const res  = await fetch(WORKER_URL);
+    const json = await res.json();
+    if (json.error) throw new Error(json.error);
+    allData = json.data;
+    const t = json.totals;
+    document.getElementById("kpi-leads").textContent = t.leads?.toLocaleString() || "—";
+    document.getElementById("kpi-won").textContent   = t.won?.toLocaleString() || "—";
+    document.getElementById("kpi-value").textContent = fmt(t.value);
+    document.getElementById("kpi-rate").textContent  = t.winRate || "—";
+    document.getElementById("updated").textContent   = "Last updated " + new Date().toLocaleString();
+    renderTable();
+  } catch(e) {
+    document.getElementById("table-body").innerHTML = `<tr><td colspan="6" class="no-data">⚠️ Error: ${e.message}</td></tr>`;
+  }
+}
+
+function sortBy(key) {
+  if (sortKey === key) sortDir *= -1;
+  else { sortKey = key; sortDir = -1; }
+  renderTable();
+}
+
+function renderTable() {
+  const search      = document.getElementById("search").value.toLowerCase();
+  const filterWon   = document.getElementById("filter-won").value;
+  const hideUnknown = document.getElementById("hide-unknown").checked;
+
+  let rows = allData.filter(r => {
+    if (search && !r.source.toLowerCase().includes(search)) return false;
+    if (filterWon === "won"   && r.won === 0)  return false;
+    if (filterWon === "nowon" && r.won > 0)    return false;
+    if (hideUnknown && r.source === "Unknown") return false;
+    return true;
+  });
+
+  rows.sort((a, b) => {
+    let av = a[sortKey], bv = b[sortKey];
+    if (typeof av === "string") av = parseFloat(av) || 0;
+    if (typeof bv === "string") bv = parseFloat(bv) || 0;
+    return av < bv ? sortDir : av > bv ? -sortDir : 0;
+  });
+
+  document.getElementById("results-count").textContent = rows.length + " source" + (rows.length !== 1 ? "s" : "");
+
+  if (!rows.length) {
+    document.getElementById("table-body").innerHTML = `<tr><td colspan="6" class="no-data">No sources match your filters</td></tr>`;
+    return;
+  }
+
+  document.getElementById("table-body").innerHTML = rows.map(r => {
+    const rate  = parseFloat(r.winRate) || 0;
+    const pill  = rate >= 15 ? "pill-orange" : rate >= 7 ? "pill-high" : rate >= 2 ? "pill-mid" : "pill-low";
+    const cls   = r.won > 0 ? "won-row" : "";
+    return `<tr class="${cls}">
+      <td class="source-cell">${r.source}</td>
+      <td class="num">${Number(r.leads).toLocaleString()}</td>
+      <td class="num">${r.won > 0 ? `<strong style="color:var(--text)">${r.won}</strong>` : r.won}</td>
+      <td class="won-val">${r.won > 0 ? fmt(r.value) : '<span style="color:var(--muted)">—</span>'}</td>
+      <td class="num"><span class="pill ${pill}">${r.winRate}</span></td>
+      <td class="avg-cell">${fmtD(r.avgDeal)}</td>
+    </tr>`;
+  }).join("");
+}
+
+loadData();
+setInterval(loadData, 3600000);
+</script>
+</body>
+</html>
