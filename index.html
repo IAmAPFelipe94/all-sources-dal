@@ -143,7 +143,16 @@
     <h1>Contact Source <span>Performance</span></h1>
     <p>All-time lead attribution by source · Garaginization Dallas</p>
   </div>
-  <div class="date-range">📅 All Time</div>
+  <div class="date-range">
+    <select id="date-range" onchange="applyDateFilter()" style="background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:6px 12px;color:var(--text);font-size:0.78rem;font-family:'Open Sans',sans-serif;">
+      <option value="all">📅 All Time</option>
+      <option value="30">Last 30 Days</option>
+      <option value="60">Last 60 Days</option>
+      <option value="90">Last 90 Days</option>
+      <option value="180">Last 6 Months</option>
+      <option value="365">Last 12 Months</option>
+    </select>
+  </div>
 </div>
 
 <div class="container">
@@ -210,14 +219,16 @@
 <script>
 const WORKER_URL = "https://source-dashboard-dal.apfelipe94.workers.dev";
 
-let allData = [], sortKey = "leads", sortDir = -1;
+let allData = [], allRaw = [], sortKey = "value", sortDir = -1;
 
 const fmt  = n => n != null ? "$" + Number(n).toLocaleString("en-US", {minimumFractionDigits:0,maximumFractionDigits:0}) : "—";
 const fmtD = n => n != null && n > 0 ? "$" + Number(n).toLocaleString("en-US", {minimumFractionDigits:0,maximumFractionDigits:0}) : "—";
 
 async function loadData() {
   try {
-    const res  = await fetch(WORKER_URL);
+    const days = document.getElementById("date-range")?.value || "all";
+    const url  = days === "all" ? WORKER_URL : `${WORKER_URL}?days=${days}`;
+    const res  = await fetch(url);
     const json = await res.json();
     if (json.error) throw new Error(json.error);
     allData = json.data;
@@ -232,6 +243,8 @@ async function loadData() {
     document.getElementById("table-body").innerHTML = `<tr><td colspan="6" class="no-data">⚠️ Error: ${e.message}</td></tr>`;
   }
 }
+
+function applyDateFilter() { loadData(); }
 
 function sortBy(key) {
   if (sortKey === key) sortDir *= -1;
